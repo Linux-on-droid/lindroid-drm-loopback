@@ -42,7 +42,11 @@ static const struct file_operations evdi_fops = {
 };
 #endif
 
+#if KERNEL_VERSION(6, 8, 0) <= LINUX_VERSION_CODE
+#define EVDI_IOCTL_FLAGS (DRM_RENDER_ALLOW)
+#else
 #define EVDI_IOCTL_FLAGS (DRM_UNLOCKED | DRM_RENDER_ALLOW)
+#endif
 
 static const struct drm_ioctl_desc evdi_ioctls[] = {
 	DRM_IOCTL_DEF_DRV(EVDI_CONNECT, evdi_ioctl_connect,
@@ -333,7 +337,7 @@ err_init:
 	return ret;
 }
 
-static int evdi_platform_remove(struct platform_device *pdev)
+static int __evdi_platform_remove(struct platform_device *pdev)
 {
 	struct evdi_device *evdi = platform_get_drvdata(pdev);
 	struct drm_device *ddev = evdi->ddev;
@@ -360,6 +364,18 @@ static int evdi_platform_remove(struct platform_device *pdev)
 
 	return 0;
 }
+
+#if KERNEL_VERSION(6, 11, 0) <= LINUX_VERSION_CODE
+static void evdi_platform_remove(struct platform_device *pdev)
+{
+	__evdi_platform_remove(pdev);
+}
+#else
+static int evdi_platform_remove(struct platform_device *pdev)
+{
+	return __evdi_platform_remove(pdev);
+}
+#endif
 
 static struct platform_driver evdi_platform_driver = {
 	.probe = evdi_platform_probe,
