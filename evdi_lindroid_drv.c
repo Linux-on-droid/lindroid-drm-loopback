@@ -185,6 +185,7 @@ int evdi_device_init(struct evdi_device *evdi, struct platform_device *pdev)
 #endif
 
 	evdi->pdev = pdev;
+	evdi_vblank_init(evdi);
 
 	ret = evdi_event_init(evdi);
 	if (ret) {
@@ -219,6 +220,7 @@ void evdi_device_cleanup(struct evdi_device *evdi)
 
 	atomic_set(&evdi->events.cleanup_in_progress, 1);
 	atomic_set(&evdi->events.stopping, 1);
+	evdi_vblank_cleanup(evdi);
 
 	WRITE_ONCE(evdi->drm_client, NULL);
 

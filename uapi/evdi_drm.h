@@ -80,8 +80,12 @@ struct drm_evdi_gbm_del_buff {
 	int id;
 };
 
+#define EVDI_VSYNC_FLAG_TIMESTAMP (1u << 0)
+
 struct drm_evdi_vsync {
     __u32 display_id;
+    __u32 flags;
+    __s64 timestamp_ns;
 };
 
 struct drm_evdi_set_power_mode {

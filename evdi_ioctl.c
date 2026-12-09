@@ -1089,11 +1089,17 @@ int evdi_ioctl_vsync(struct drm_device *dev,
 
 	slot = vs->display_id;
 
+	if (slot < 0 || slot >= LINDROID_MAX_CONNECTORS)
+		return -EINVAL;
+
 	if (unlikely(!READ_ONCE(evdi->displays[slot].power_mode)))
 		return 0;
 
-	if (slot < 0 || slot >= LINDROID_MAX_CONNECTORS)
-		return -EINVAL;
+	if (evdi_vblank_timer_enabled()) {
+		evdi_vblank_sample(evdi, slot,
+				   (vs->flags & EVDI_VSYNC_FLAG_TIMESTAMP) ? vs->timestamp_ns : 0);
+		return 0;
+	}
 
 	crtc = &evdi->pipe[slot].crtc;
 

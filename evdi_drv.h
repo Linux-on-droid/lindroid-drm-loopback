@@ -27,6 +27,7 @@
 #include <linux/jiffies.h>
 #include <linux/kref.h>
 #include <linux/spinlock.h>
+#include <linux/hrtimer.h>
 #include <linux/percpu.h>
 #include <linux/llist.h>
 #include <linux/file.h>
@@ -287,6 +288,24 @@ struct evdi_display {
 	int power_mode;
 };
 
+struct evdi_device;
+
+struct evdi_vblank {
+	struct hrtimer timer;
+	spinlock_t lock;
+	struct evdi_device *evdi;
+	int slot;
+	bool running;
+	bool locked;
+	int mult;
+	s64 period_ns;
+	s64 anchor_ns;
+	s64 last_sample_ns;
+	s64 last_fire_ns;
+	s64 gaps[16];
+	unsigned int ngaps;
+};
+
 struct evdi_file_priv {
 	u64 last_swap_payload[LINDROID_MAX_CONNECTORS];
 	u8 swap_rr;
@@ -301,6 +320,7 @@ struct evdi_device {
 	int dev_index;
 
 	struct evdi_display displays[LINDROID_MAX_CONNECTORS];
+	struct evdi_vblank vblank[LINDROID_MAX_CONNECTORS];
 
 	struct drm_file *drm_client;
 
@@ -393,6 +413,10 @@ int evdi_queue_swap_event(struct evdi_device *evdi, int id, int display_id, u32 
 			struct drm_file *owner);
 int evdi_queue_destroy_event(struct evdi_device *evdi, int id, struct drm_file *owner);
 int evdi_ioctl_vsync(struct drm_device *dev, void *data, struct drm_file *file);
+bool evdi_vblank_timer_enabled(void);
+void evdi_vblank_sample(struct evdi_device *evdi, int slot, s64 ts_ns);
+void evdi_vblank_init(struct evdi_device *evdi);
+void evdi_vblank_cleanup(struct evdi_device *evdi);
 int evdi_ioctl_set_power_mode(struct drm_device *dev, void *data, struct drm_file *file);
 
 /* evdi_event.c */
