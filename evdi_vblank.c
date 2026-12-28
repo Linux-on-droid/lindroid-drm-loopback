@@ -14,6 +14,25 @@
 #include <linux/moduleparam.h>
 #include <drm/drm_vblank.h>
 
+/*
+ * drm_crtc_vblank_crtc() only exists in newer DRM trees (6.10+).  The SM8650
+ * kernel is 6.1, where the same lookup is the device's vblank array indexed
+ * by the CRTC index.
+ */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 10, 0)
+static inline struct drm_vblank_crtc *
+evdi_crtc_vblank_crtc(struct drm_crtc *crtc)
+{
+	return &crtc->dev->vblank[drm_crtc_index(crtc)];
+}
+#else
+static inline struct drm_vblank_crtc *
+evdi_crtc_vblank_crtc(struct drm_crtc *crtc)
+{
+	return drm_crtc_vblank_crtc(crtc);
+}
+#endif
+
 static int vblank_timer = 1;
 module_param(vblank_timer, int, 0644);
 MODULE_PARM_DESC(vblank_timer, "1: hrtimer vblanks phase-locked to userspace vsync (default), 0: vblank in the vsync ioctl");
@@ -35,7 +54,7 @@ bool evdi_vblank_timer_enabled(void)
 static s64 evdi_vblank_base_period(struct evdi_vblank *v)
 {
 	struct drm_crtc *crtc = &v->evdi->pipe[v->slot].crtc;
-	struct drm_vblank_crtc *vblank = drm_crtc_vblank_crtc(crtc);
+	struct drm_vblank_crtc *vblank = evdi_crtc_vblank_crtc(crtc);
 	s64 p = vblank ? vblank->framedur_ns : 0;
 
 	if (p < 2 * NSEC_PER_MSEC || p > 100 * NSEC_PER_MSEC) {
